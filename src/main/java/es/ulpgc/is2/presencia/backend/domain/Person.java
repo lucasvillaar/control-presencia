@@ -4,19 +4,12 @@ package es.ulpgc.is2.presencia.backend.domain;
 public record Person(String id, String name, String team) {
 
     public Person {
-        id = requireText(id, "Person id");
-        name = requireText(name, "Person name");
-        team = requireText(team, "Person team");
+        id = RequiredText.of(id, "Person id");
+        name = RequiredText.of(name, "Person name");
+        team = RequiredText.of(team, "Person team");
     }
 
     public boolean belongsTo(String otherTeam) {
         return team.equals(otherTeam);
-    }
-
-    private static String requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new DomainException(field + " is required");
-        }
-        return value.trim();
     }
 }
