@@ -1,0 +1,28 @@
+# Compilación
+target/
+out/
+build/
+bin/
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.exe
+
+# Datos locales y temporales
+data/
+*.db
+*.sqlite
+*.log
+*.tmp
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
