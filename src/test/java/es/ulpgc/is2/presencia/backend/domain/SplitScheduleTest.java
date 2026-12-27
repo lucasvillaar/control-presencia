@@ -7,13 +7,13 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class SplitScheduleTest {
     private static final LocalDate SATURDAY = LocalDate.of(2026, 1, 10);
-    private static final Set<DayOfWeek> OPENING_DAYS = EnumSet.range(DayOfWeek.TUESDAY, DayOfWeek.SATURDAY);
+    private static final WorkingDays OPENING_DAYS =
+            new WorkingDays(EnumSet.range(DayOfWeek.TUESDAY, DayOfWeek.SATURDAY));
     private static final TimeSlot MORNING = slot("10:00", "14:00");
     private static final TimeSlot AFTERNOON = slot("17:00", "21:00");
 
@@ -56,7 +56,7 @@ class SplitScheduleTest {
         assertThrows(DomainException.class, () -> split(MORNING));
         assertThrows(DomainException.class, () -> new SplitSchedule("H2", "Restaurante", OPENING_DAYS, null));
         assertThrows(DomainException.class,
-                () -> new SplitSchedule("H2", "Restaurante", Set.of(), List.of(MORNING, AFTERNOON)));
+                () -> new SplitSchedule("H2", "Restaurante", null, List.of(MORNING, AFTERNOON)));
     }
 
     private static Schedule split(TimeSlot... slots) {
