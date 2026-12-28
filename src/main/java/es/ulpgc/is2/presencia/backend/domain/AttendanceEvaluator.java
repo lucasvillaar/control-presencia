@@ -27,7 +27,7 @@ public class AttendanceEvaluator {
     public DailyAttendance evaluate(Schedule schedule, ClockLog log, LocalDate date, LocalDateTime now) {
         List<TimeSlot> slots = schedule.slotsOn(date);
         Duration expected = slots.stream().map(TimeSlot::duration).reduce(Duration.ZERO, Duration::plus);
-        return new DailyAttendance(date, expected, log.workedTimeIn(new Period(date, date)),
+        return new DailyAttendance(date, expected, log.sessionsIn(new Period(date, date)),
                 incidentsOf(slots, log.sessions(), date, now));
     }
 

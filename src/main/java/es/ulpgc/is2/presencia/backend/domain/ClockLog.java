@@ -53,9 +53,12 @@ public final class ClockLog {
         return List.copyOf(sessions);
     }
 
+    public List<WorkSession> sessionsIn(Period period) {
+        return sessions().stream().filter(session -> period.contains(session.date())).toList();
+    }
+
     public Duration workedTimeIn(Period period) {
-        return sessions().stream()
-                .filter(session -> period.contains(session.date()))
+        return sessionsIn(period).stream()
                 .map(WorkSession::duration)
                 .reduce(Duration.ZERO, Duration::plus);
     }
