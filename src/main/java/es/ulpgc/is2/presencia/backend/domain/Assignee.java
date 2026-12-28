@@ -5,6 +5,9 @@ public sealed interface Assignee {
 
     boolean includes(Person person);
 
+    /** The higher the value, the more the assignment prevails over others. */
+    int specificity();
+
     record Individual(String personId) implements Assignee {
         public Individual {
             personId = RequiredText.of(personId, "Assigned person id");
@@ -13,6 +16,11 @@ public sealed interface Assignee {
         @Override
         public boolean includes(Person person) {
             return person.id().equals(personId);
+        }
+
+        @Override
+        public int specificity() {
+            return 2;
         }
     }
 
@@ -24,6 +32,11 @@ public sealed interface Assignee {
         @Override
         public boolean includes(Person person) {
             return person.belongsTo(name);
+        }
+
+        @Override
+        public int specificity() {
+            return 1;
         }
     }
 }
