@@ -1,0 +1,68 @@
+package es.ulpgc.is2.presencia.backend.infrastructure.persistence;
+
+import org.sqlite.SQLiteConfig;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
+import java.util.Objects;
+
+/** Opens connections to the database file and creates its tables the first time. */
+public class SqliteDatabase {
+    private static final List<String> SCHEMA = List.of(
+            """
+            CREATE TABLE IF NOT EXISTS person (
+                id   TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                team TEXT NOT NULL
+            )""",
+            """
+            CREATE TABLE IF NOT EXISTS clock_event (
+                id        TEXT PRIMARY KEY,
+                person_id TEXT NOT NULL REFERENCES person (id),
+                timestamp TEXT NOT NULL,
+                type      TEXT NOT NULL,
+                origin    TEXT NOT NULL
+            )""",
+            "CREATE INDEX IF NOT EXISTS clock_event_by_person ON clock_event (person_id, timestamp)"
+    );
+
+    private final Path file;
+
+    public SqliteDatabase(Path file) {
+        this.file = Objects.requireNonNull(file, "Database file cannot be null");
+        createParentFolder();
+        createSchema();
+    }
+
+    /** SQLite only checks foreign keys on the connections that ask for it. */
+    Connection connect() throws SQLException {
+        SQLiteConfig config = new SQLiteConfig();
+        config.enforceForeignKeys(true);
+        return config.createConnection("jdbc:sqlite:" + file);
+    }
+
+    private void createParentFolder() {
+        try {
+            if (file.getParent() != null) {
+                Files.createDirectories(file.getParent());
+            }
+        } catch (IOException e) {
+            throw new PersistenceException("Failed to create the folder of the database: " + file, e);
+        }
+    }
+
+    private void createSchema() {
+        try (Connection connection = connect(); Statement statement = connection.createStatement()) {
+            for (String sentence : SCHEMA) {
+                statement.execute(sentence);
+            }
+        } catch (SQLException e) {
+            throw new PersistenceException("Failed to create the database schema: " + file, e);
+        }
+    }
+}
