@@ -28,6 +28,21 @@ public class SqliteDatabase {
                 type      TEXT NOT NULL,
                 origin    TEXT NOT NULL
             )""",
+            """
+            CREATE TABLE IF NOT EXISTS clock_correction (
+                id          TEXT PRIMARY KEY,
+                person_id   TEXT NOT NULL REFERENCES person (id),
+                reason      TEXT NOT NULL,
+                author      TEXT NOT NULL,
+                recorded_at TEXT NOT NULL
+            )""",
+            """
+            CREATE TABLE IF NOT EXISTS corrected_event (
+                event_id      TEXT NOT NULL REFERENCES clock_event (id),
+                action        TEXT NOT NULL,
+                correction_id TEXT NOT NULL REFERENCES clock_correction (id),
+                PRIMARY KEY (event_id, action)
+            )""",
             "CREATE INDEX IF NOT EXISTS clock_event_by_person ON clock_event (person_id, timestamp)"
     );
 

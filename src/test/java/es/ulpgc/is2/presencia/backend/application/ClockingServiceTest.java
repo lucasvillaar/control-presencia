@@ -21,9 +21,9 @@ class ClockingServiceTest {
     private static final LocalDateTime EIGHT = LocalDateTime.of(2026, 1, 9, 8, 0);
 
     private final FakePersonRepository people = new FakePersonRepository();
-    private final FakeClockEventRepository events = new FakeClockEventRepository();
+    private final FakeClockStorage events = new FakeClockStorage();
     private final AdjustableClock clock = new AdjustableClock(EIGHT);
-    private final ClockingService service = new ClockingService(people, events, clock);
+    private final ClockingService service = new ClockingService(people, events, events, clock);
 
     @BeforeEach
     void setUp() {

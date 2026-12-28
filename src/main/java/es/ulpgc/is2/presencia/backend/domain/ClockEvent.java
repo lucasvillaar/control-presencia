@@ -3,7 +3,7 @@ package es.ulpgc.is2.presencia.backend.domain;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
-/** An entry or exit of a person. It is immutable: a mistake is fixed by recording another event. */
+/** An entry or exit of a person. It is immutable: a mistake is fixed with a {@link ClockCorrection}. */
 public record ClockEvent(String id, String personId, LocalDateTime timestamp, ClockType type, ClockOrigin origin) {
 
     public ClockEvent {

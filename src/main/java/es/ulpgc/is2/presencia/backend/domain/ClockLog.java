@@ -2,6 +2,7 @@ package es.ulpgc.is2.presencia.backend.domain;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +31,34 @@ public final class ClockLog {
         List<ClockEvent> extended = new ArrayList<>(events);
         extended.add(event);
         return new ClockLog(personId, List.copyOf(extended));
+    }
+
+    /**
+     * Returns a new log with the correction applied, or fails if the result is
+     * incoherent. Only the final result matters, so a whole pair can be fixed.
+     */
+    public ClockLog correctedWith(ClockCorrection correction) {
+        if (!events.containsAll(correction.voided())) {
+            throw new IncoherentClockEventException("A voided event is not in the log of person " + personId);
+        }
+        List<ClockEvent> corrected = new ArrayList<>(events);
+        corrected.removeAll(correction.voided());
+        corrected.addAll(correction.added());
+        corrected.sort(Comparator.comparing(ClockEvent::timestamp));
+
+        ClockLog log = emptyFor(personId);
+        for (ClockEvent event : corrected) {
+            log = log.with(event);
+        }
+        return log;
+    }
+
+    public ClockEvent eventWithId(String eventId) {
+        return events.stream()
+                .filter(event -> event.id().equals(eventId))
+                .findFirst()
+                .orElseThrow(() -> new IncoherentClockEventException(
+                        "Event " + eventId + " is not in the log of person " + personId));
     }
 
     public List<ClockEvent> events() {
