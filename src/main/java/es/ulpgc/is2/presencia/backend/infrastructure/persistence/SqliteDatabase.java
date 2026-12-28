@@ -43,6 +43,22 @@ public class SqliteDatabase {
                 correction_id TEXT NOT NULL REFERENCES clock_correction (id),
                 PRIMARY KEY (event_id, action)
             )""",
+            """
+            CREATE TABLE IF NOT EXISTS schedule (
+                id         TEXT PRIMARY KEY,
+                name       TEXT NOT NULL,
+                definition TEXT NOT NULL
+            )""",
+            """
+            CREATE TABLE IF NOT EXISTS schedule_assignment (
+                id          TEXT PRIMARY KEY,
+                schedule_id TEXT NOT NULL REFERENCES schedule (id),
+                person_id   TEXT REFERENCES person (id),
+                team        TEXT,
+                start_date  TEXT NOT NULL,
+                end_date    TEXT,
+                CHECK ((person_id IS NULL) <> (team IS NULL))
+            )""",
             "CREATE INDEX IF NOT EXISTS clock_event_by_person ON clock_event (person_id, timestamp)"
     );
 
