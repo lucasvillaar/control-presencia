@@ -24,6 +24,11 @@ public record RotatingShiftSchedule(String id, String name, LocalDate referenceD
     }
 
     @Override
+    public boolean observesHolidays() {
+        return false;
+    }
+
+    @Override
     public List<TimeSlot> slotsOn(LocalDate date) {
         return shiftOn(date).slots();
     }

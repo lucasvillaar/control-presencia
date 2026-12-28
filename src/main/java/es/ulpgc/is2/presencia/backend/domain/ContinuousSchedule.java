@@ -18,6 +18,11 @@ public record ContinuousSchedule(String id, String name, WorkingDays workingDays
     }
 
     @Override
+    public boolean observesHolidays() {
+        return true;
+    }
+
+    @Override
     public List<TimeSlot> slotsOn(LocalDate date) {
         return workingDays.includes(date) ? List.of(slot) : List.of();
     }
