@@ -1,5 +1,6 @@
 package es.ulpgc.is2.presencia.backend.domain;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +42,29 @@ public final class ClockLog {
 
     public boolean isInside() {
         return lastEvent().map(ClockEvent::isEntry).orElse(false);
+    }
+
+    /** Pairs every entry with its exit; only the last session may be pending. */
+    public List<WorkSession> sessions() {
+        List<WorkSession> sessions = new ArrayList<>();
+        for (int entry = 0; entry < events.size(); entry += 2) {
+            sessions.add(sessionStartingAt(entry));
+        }
+        return List.copyOf(sessions);
+    }
+
+    public Duration workedTimeIn(Period period) {
+        return sessions().stream()
+                .filter(session -> period.contains(session.date()))
+                .map(WorkSession::duration)
+                .reduce(Duration.ZERO, Duration::plus);
+    }
+
+    private WorkSession sessionStartingAt(int entry) {
+        boolean hasExit = entry + 1 < events.size();
+        return hasExit
+                ? new WorkSession(events.get(entry).timestamp(), events.get(entry + 1).timestamp())
+                : WorkSession.pendingSince(events.get(entry).timestamp());
     }
 
     private void requireSamePerson(ClockEvent event) {
