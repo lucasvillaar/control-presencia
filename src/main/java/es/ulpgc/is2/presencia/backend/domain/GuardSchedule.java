@@ -18,6 +18,11 @@ public record GuardSchedule(String id, String name, List<Guard> guards) implemen
     }
 
     @Override
+    public boolean observesHolidays() {
+        return false;
+    }
+
+    @Override
     public List<TimeSlot> slotsOn(LocalDate date) {
         return guards.stream()
                 .filter(guard -> guard.date().equals(date))

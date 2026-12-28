@@ -24,6 +24,11 @@ public record SplitSchedule(String id, String name, WorkingDays workingDays, Lis
     }
 
     @Override
+    public boolean observesHolidays() {
+        return true;
+    }
+
+    @Override
     public List<TimeSlot> slotsOn(LocalDate date) {
         return workingDays.includes(date) ? slots : List.of();
     }

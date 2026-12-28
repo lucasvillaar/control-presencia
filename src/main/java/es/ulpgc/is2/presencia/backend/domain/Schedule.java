@@ -14,4 +14,7 @@ public interface Schedule {
      * empty on days off. A slot crossing midnight belongs to the day it starts.
      */
     List<TimeSlot> slotsOn(LocalDate date);
+
+    /** Whether holidays are days off, or the service must be covered anyway. */
+    boolean observesHolidays();
 }
