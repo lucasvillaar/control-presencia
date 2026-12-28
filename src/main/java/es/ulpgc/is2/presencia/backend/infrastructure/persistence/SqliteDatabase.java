@@ -69,6 +69,21 @@ public class SqliteDatabase {
                 author        TEXT NOT NULL,
                 recorded_at   TEXT NOT NULL
             )""",
+            """
+            CREATE TABLE IF NOT EXISTS holiday (
+                date TEXT PRIMARY KEY,
+                name TEXT NOT NULL
+            )""",
+            """
+            CREATE TABLE IF NOT EXISTS justification (
+                id            TEXT PRIMARY KEY,
+                person_id     TEXT NOT NULL REFERENCES person (id),
+                incident_type TEXT NOT NULL,
+                slot_start    TEXT NOT NULL,
+                reason        TEXT NOT NULL,
+                author        TEXT NOT NULL,
+                recorded_at   TEXT NOT NULL
+            )""",
             "CREATE INDEX IF NOT EXISTS clock_event_by_person ON clock_event (person_id, timestamp)"
     );
 
