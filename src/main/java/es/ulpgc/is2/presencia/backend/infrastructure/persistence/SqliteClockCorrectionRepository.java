@@ -75,7 +75,7 @@ public class SqliteClockCorrectionRepository implements ClockCorrectionRepositor
             statement.setString(2, correction.personId());
             statement.setString(3, correction.reason());
             statement.setString(4, correction.author());
-            statement.setString(5, ClockEventTable.TIMESTAMP.format(correction.recordedAt()));
+            statement.setString(5, SqliteDatabase.TIMESTAMP.format(correction.recordedAt()));
             statement.executeUpdate();
         }
     }
@@ -99,7 +99,7 @@ public class SqliteClockCorrectionRepository implements ClockCorrectionRepositor
                 eventsOf(connection, id, Action.ADDED),
                 row.getString("reason"),
                 row.getString("author"),
-                LocalDateTime.parse(row.getString("recorded_at"), ClockEventTable.TIMESTAMP)
+                LocalDateTime.parse(row.getString("recorded_at"), SqliteDatabase.TIMESTAMP)
         );
     }
 

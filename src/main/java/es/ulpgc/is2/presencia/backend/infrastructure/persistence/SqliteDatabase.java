@@ -8,11 +8,14 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 
 /** Opens connections to the database file and creates its tables the first time. */
 public class SqliteDatabase {
+    /** Always writes the seconds, so that the alphabetical order is also the chronological one. */
+    static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
     private static final List<String> SCHEMA = List.of(
             """
             CREATE TABLE IF NOT EXISTS person (
@@ -58,6 +61,13 @@ public class SqliteDatabase {
                 start_date  TEXT NOT NULL,
                 end_date    TEXT,
                 CHECK ((person_id IS NULL) <> (team IS NULL))
+            )""",
+            """
+            CREATE TABLE IF NOT EXISTS assignment_cancellation (
+                assignment_id TEXT PRIMARY KEY REFERENCES schedule_assignment (id),
+                reason        TEXT NOT NULL,
+                author        TEXT NOT NULL,
+                recorded_at   TEXT NOT NULL
             )""",
             "CREATE INDEX IF NOT EXISTS clock_event_by_person ON clock_event (person_id, timestamp)"
     );

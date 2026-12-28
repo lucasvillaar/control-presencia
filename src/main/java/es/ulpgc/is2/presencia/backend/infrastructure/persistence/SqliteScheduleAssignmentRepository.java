@@ -2,6 +2,7 @@ package es.ulpgc.is2.presencia.backend.infrastructure.persistence;
 
 import es.ulpgc.is2.presencia.backend.application.port.out.ScheduleAssignmentRepository;
 import es.ulpgc.is2.presencia.backend.domain.Assignee;
+import es.ulpgc.is2.presencia.backend.domain.AssignmentCancellation;
 import es.ulpgc.is2.presencia.backend.domain.Period;
 import es.ulpgc.is2.presencia.backend.domain.ScheduleAssignment;
 
@@ -10,6 +11,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -18,9 +20,18 @@ public class SqliteScheduleAssignmentRepository implements ScheduleAssignmentRep
     private static final String INSERT = """
             INSERT INTO schedule_assignment (id, schedule_id, person_id, team, start_date, end_date)
             VALUES (?, ?, ?, ?, ?, ?)""";
-    private static final String SELECT_ALL = """
+    private static final String INSERT_CANCELLATION = """
+            INSERT INTO assignment_cancellation (assignment_id, reason, author, recorded_at)
+            VALUES (?, ?, ?, ?)""";
+    private static final String SELECT_IN_FORCE = """
             SELECT id, schedule_id, person_id, team, start_date, end_date
-            FROM schedule_assignment ORDER BY start_date, rowid""";
+            FROM schedule_assignment
+            WHERE id NOT IN (SELECT assignment_id FROM assignment_cancellation)
+            ORDER BY start_date, rowid""";
+    private static final String SELECT_CANCELLATIONS = """
+            SELECT id, schedule_id, person_id, team, start_date, end_date, reason, author, recorded_at
+            FROM assignment_cancellation JOIN schedule_assignment ON id = assignment_id
+            ORDER BY recorded_at, assignment_cancellation.rowid""";
 
     private final SqliteDatabase database;
 
@@ -48,9 +59,23 @@ public class SqliteScheduleAssignmentRepository implements ScheduleAssignmentRep
     }
 
     @Override
-    public List<ScheduleAssignment> findAll() {
+    public void save(AssignmentCancellation cancellation) {
         try (Connection connection = database.connect();
-             PreparedStatement statement = connection.prepareStatement(SELECT_ALL);
+             PreparedStatement statement = connection.prepareStatement(INSERT_CANCELLATION)) {
+            statement.setString(1, cancellation.assignment().id());
+            statement.setString(2, cancellation.reason());
+            statement.setString(3, cancellation.author());
+            statement.setString(4, SqliteDatabase.TIMESTAMP.format(cancellation.recordedAt()));
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new PersistenceException("Failed to cancel assignment " + cancellation.assignment().id(), e);
+        }
+    }
+
+    @Override
+    public List<ScheduleAssignment> findInForce() {
+        try (Connection connection = database.connect();
+             PreparedStatement statement = connection.prepareStatement(SELECT_IN_FORCE);
              ResultSet rows = statement.executeQuery()) {
             List<ScheduleAssignment> assignments = new ArrayList<>();
             while (rows.next()) {
@@ -60,6 +85,30 @@ public class SqliteScheduleAssignmentRepository implements ScheduleAssignmentRep
         } catch (SQLException e) {
             throw new PersistenceException("Failed to read the schedule assignments", e);
         }
+    }
+
+    @Override
+    public List<AssignmentCancellation> findCancellations() {
+        try (Connection connection = database.connect();
+             PreparedStatement statement = connection.prepareStatement(SELECT_CANCELLATIONS);
+             ResultSet rows = statement.executeQuery()) {
+            List<AssignmentCancellation> cancellations = new ArrayList<>();
+            while (rows.next()) {
+                cancellations.add(toCancellation(rows));
+            }
+            return List.copyOf(cancellations);
+        } catch (SQLException e) {
+            throw new PersistenceException("Failed to read the assignment cancellations", e);
+        }
+    }
+
+    private static AssignmentCancellation toCancellation(ResultSet row) throws SQLException {
+        return new AssignmentCancellation(
+                toAssignment(row),
+                row.getString("reason"),
+                row.getString("author"),
+                LocalDateTime.parse(row.getString("recorded_at"), SqliteDatabase.TIMESTAMP)
+        );
     }
 
     private static ScheduleAssignment toAssignment(ResultSet row) throws SQLException {

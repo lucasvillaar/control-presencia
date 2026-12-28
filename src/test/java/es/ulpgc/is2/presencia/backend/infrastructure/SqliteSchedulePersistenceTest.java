@@ -1,6 +1,7 @@
 package es.ulpgc.is2.presencia.backend.infrastructure;
 
 import es.ulpgc.is2.presencia.backend.domain.Assignee;
+import es.ulpgc.is2.presencia.backend.domain.AssignmentCancellation;
 import es.ulpgc.is2.presencia.backend.domain.ContinuousSchedule;
 import es.ulpgc.is2.presencia.backend.domain.Guard;
 import es.ulpgc.is2.presencia.backend.domain.GuardSchedule;
@@ -91,7 +92,7 @@ class SqliteSchedulePersistenceTest {
 
         openDatabase();
 
-        assertEquals(List.of(ofTheTeam, personal), assignments.findAll());
+        assertEquals(List.of(ofTheTeam, personal), assignments.findInForce());
     }
 
     @Test
@@ -102,7 +103,25 @@ class SqliteSchedulePersistenceTest {
         schedules.save(OFFICE);
         assertThrows(PersistenceException.class, () -> assignments.save(new ScheduleAssignment(
                 "A2", "H1", new Assignee.Individual("P999"), Period.startingOn(MONDAY))));
-        assertTrue(assignments.findAll().isEmpty());
+        assertTrue(assignments.findInForce().isEmpty());
+    }
+
+    @Test
+    void keepsACancelledAssignmentOnlyInItsCancellation() {
+        ScheduleAssignment wrong = new ScheduleAssignment("A1", "H1", new Assignee.Team("Equipo A"), Period.startingOn(MONDAY));
+        ScheduleAssignment right = new ScheduleAssignment("A2", "H1", new Assignee.Team("Equipo B"), Period.startingOn(MONDAY));
+        AssignmentCancellation cancellation = new AssignmentCancellation(
+                wrong, "Equipo equivocado", "Persona Responsable", MONDAY.atTime(9, 0));
+        schedules.save(OFFICE);
+        assignments.save(wrong);
+        assignments.save(right);
+
+        assignments.save(cancellation);
+        openDatabase();
+
+        assertEquals(List.of(right), assignments.findInForce());
+        assertEquals(List.of(cancellation), assignments.findCancellations());
+        assertThrows(PersistenceException.class, () -> assignments.save(cancellation));
     }
 
     private static TimeSlot slot(String start, String end) {
