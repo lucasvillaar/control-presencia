@@ -1,6 +1,7 @@
 package es.ulpgc.is2.presencia.backend.domain;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Explains an incident of a person: why it happened, who accepted it and when.
@@ -20,6 +21,7 @@ public record Justification(String id, String personId, IncidentType type, Local
         if (recordedAt == null) {
             throw new DomainException("Justification date is required");
         }
+        recordedAt = recordedAt.truncatedTo(ChronoUnit.SECONDS);
     }
 
     public boolean explains(String otherPersonId, Incident incident) {
