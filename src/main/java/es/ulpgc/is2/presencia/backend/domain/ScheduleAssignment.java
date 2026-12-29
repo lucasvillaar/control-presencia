@@ -15,6 +15,11 @@ public record ScheduleAssignment(String id, String scheduleId, Assignee assignee
         }
     }
 
+    /** Neither would prevail over the other: same assignee and same first day. */
+    public boolean conflictsWith(ScheduleAssignment other) {
+        return assignee.equals(other.assignee) && period.start().equals(other.period.start());
+    }
+
     public boolean appliesTo(Person person, LocalDate date) {
         return assignee.includes(person) && period.contains(date);
     }

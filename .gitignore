@@ -1,6 +1,6 @@
 # Compilación
 target/
-out/
+/out/
 build/
 bin/
 *.class
