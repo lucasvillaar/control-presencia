@@ -7,6 +7,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -15,6 +17,7 @@ public class SqlitePersonRepository implements PersonRepository {
             INSERT INTO person (id, name, team) VALUES (?, ?, ?)
             ON CONFLICT (id) DO UPDATE SET name = excluded.name, team = excluded.team""";
     private static final String SELECT_BY_ID = "SELECT id, name, team FROM person WHERE id = ?";
+    private static final String SELECT_ALL = "SELECT id, name, team FROM person ORDER BY name, id";
 
     private final SqliteDatabase database;
 
@@ -45,6 +48,21 @@ public class SqlitePersonRepository implements PersonRepository {
             }
         } catch (SQLException e) {
             throw new PersistenceException("Failed to read person " + personId, e);
+        }
+    }
+
+    @Override
+    public List<Person> findAll() {
+        try (Connection connection = database.connect();
+             PreparedStatement statement = connection.prepareStatement(SELECT_ALL);
+             ResultSet rows = statement.executeQuery()) {
+            List<Person> people = new ArrayList<>();
+            while (rows.next()) {
+                people.add(toPerson(rows));
+            }
+            return List.copyOf(people);
+        } catch (SQLException e) {
+            throw new PersistenceException("Failed to read the people", e);
         }
     }
 

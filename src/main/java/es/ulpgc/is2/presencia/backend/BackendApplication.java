@@ -1,21 +1,37 @@
 package es.ulpgc.is2.presencia.backend;
 
+import es.ulpgc.is2.presencia.backend.application.port.out.ClockEventRepository;
+import es.ulpgc.is2.presencia.backend.application.port.out.PersonRepository;
+import es.ulpgc.is2.presencia.backend.application.service.AttendanceService;
 import es.ulpgc.is2.presencia.backend.application.service.ClockingService;
+import es.ulpgc.is2.presencia.backend.application.service.PersonService;
+import es.ulpgc.is2.presencia.backend.application.service.ScheduleFinder;
+import es.ulpgc.is2.presencia.backend.domain.AttendanceEvaluator;
 import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteClockCorrectionRepository;
 import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteClockEventRepository;
 import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteDatabase;
+import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteHolidayRepository;
+import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteJustificationRepository;
 import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqlitePersonRepository;
+import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteScheduleAssignmentRepository;
+import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteScheduleRepository;
 import es.ulpgc.is2.presencia.backend.infrastructure.web.ClockingRoutes;
 import es.ulpgc.is2.presencia.backend.infrastructure.web.PresenceHttpServer;
+import es.ulpgc.is2.presencia.backend.infrastructure.web.QueryRoutes;
+import es.ulpgc.is2.presencia.backend.infrastructure.web.Route;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
+import java.util.List;
+import java.util.stream.Stream;
 
 /** Creates the adapters, connects them to the use cases and starts the server. */
 public class BackendApplication {
     public static final int DEFAULT_PORT = 8080;
     public static final Path DEFAULT_DATABASE = Path.of("data", "presencia.db");
+    public static final Duration TOLERANCE = Duration.ofMinutes(5);
 
     public static void main(String[] args) throws IOException {
         int port = args.length > 0 ? Integer.parseInt(args[0]) : DEFAULT_PORT;
@@ -30,11 +46,23 @@ public class BackendApplication {
     }
 
     public static PresenceHttpServer createServer(SqliteDatabase database, Clock clock) {
+        PersonRepository people = new SqlitePersonRepository(database);
+        ClockEventRepository events = new SqliteClockEventRepository(database);
+        ScheduleFinder scheduleFinder = new ScheduleFinder(
+                new SqliteScheduleRepository(database),
+                new SqliteScheduleAssignmentRepository(database),
+                new SqliteHolidayRepository(database));
+
         ClockingService clocking = new ClockingService(
-                new SqlitePersonRepository(database),
-                new SqliteClockEventRepository(database),
-                new SqliteClockCorrectionRepository(database),
-                clock);
-        return new PresenceHttpServer(new ClockingRoutes(clocking).routes());
+                people, events, new SqliteClockCorrectionRepository(database), clock);
+        AttendanceService attendance = new AttendanceService(
+                people, events, new SqliteJustificationRepository(database), scheduleFinder,
+                new AttendanceEvaluator(TOLERANCE), clock);
+
+        List<Route> routes = Stream.of(
+                new ClockingRoutes(clocking).routes(),
+                new QueryRoutes(new PersonService(people), attendance).routes()
+        ).flatMap(List::stream).toList();
+        return new PresenceHttpServer(routes);
     }
 }

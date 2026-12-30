@@ -24,9 +24,9 @@ public record Route(String method, Pattern path, int successStatus, Handler hand
         return method.equalsIgnoreCase(requestMethod);
     }
 
-    Object invoke(String requestPath, byte[] body) throws IOException {
+    Object invoke(String requestPath, String query, byte[] body) throws IOException {
         Matcher matcher = path.matcher(requestPath);
         String parameter = matcher.matches() && matcher.groupCount() > 0 ? matcher.group(1) : null;
-        return handler.handle(new Request(parameter, body));
+        return handler.handle(new Request(parameter, query, body));
     }
 }

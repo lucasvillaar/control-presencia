@@ -7,6 +7,7 @@ import com.sun.net.httpserver.HttpServer;
 import es.ulpgc.is2.presencia.backend.application.service.NotFoundException;
 import es.ulpgc.is2.presencia.backend.domain.DomainException;
 import es.ulpgc.is2.presencia.backend.domain.IncoherentClockEventException;
+import es.ulpgc.is2.presencia.backend.domain.ScheduleNotAssignedException;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -51,7 +52,7 @@ public class PresenceHttpServer {
     private void handle(HttpExchange exchange) throws IOException {
         try {
             dispatch(exchange, exchange.getRequestURI().getPath().replaceAll("/+$", ""));
-        } catch (NotFoundException e) {
+        } catch (NotFoundException | ScheduleNotAssignedException e) {
             sendError(exchange, 404, e.getMessage());
         } catch (IncoherentClockEventException e) {
             sendError(exchange, 409, e.getMessage());
@@ -78,7 +79,8 @@ public class PresenceHttpServer {
             sendError(exchange, 405, "Method not allowed");
             return;
         }
-        Object result = route.get().invoke(path, exchange.getRequestBody().readAllBytes());
+        Object result = route.get().invoke(
+                path, exchange.getRequestURI().getRawQuery(), exchange.getRequestBody().readAllBytes());
         sendJson(exchange, route.get().successStatus(), result);
     }
 
