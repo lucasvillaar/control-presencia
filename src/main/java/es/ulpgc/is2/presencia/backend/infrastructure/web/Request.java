@@ -1,7 +1,5 @@
 package es.ulpgc.is2.presencia.backend.infrastructure.web;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -10,8 +8,6 @@ import java.time.format.DateTimeParseException;
 
 /** What a route needs to know about an HTTP request. */
 public final class Request {
-    private static final ObjectMapper MAPPER = new ObjectMapper();
-
     private final String pathParameter;
     private final String query;
     private final byte[] body;
@@ -37,7 +33,7 @@ public final class Request {
     }
 
     public <T> T bodyAs(Class<T> type) throws IOException {
-        T value = body.length > 0 ? MAPPER.readValue(body, type) : null;
+        T value = body.length > 0 ? RequestMapper.read(body, type) : null;
         if (value == null) {
             throw new IllegalArgumentException("Request body cannot be empty");
         }

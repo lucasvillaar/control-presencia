@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import es.ulpgc.is2.presencia.backend.application.service.ConflictException;
 import es.ulpgc.is2.presencia.backend.application.service.NotFoundException;
 import es.ulpgc.is2.presencia.backend.domain.DomainException;
 import es.ulpgc.is2.presencia.backend.domain.IncoherentClockEventException;
@@ -54,7 +55,7 @@ public class PresenceHttpServer {
             dispatch(exchange, exchange.getRequestURI().getPath().replaceAll("/+$", ""));
         } catch (NotFoundException | ScheduleNotAssignedException e) {
             sendError(exchange, 404, e.getMessage());
-        } catch (IncoherentClockEventException e) {
+        } catch (IncoherentClockEventException | ConflictException e) {
             sendError(exchange, 409, e.getMessage());
         } catch (JsonProcessingException e) {
             sendError(exchange, 400, "Malformed JSON body");

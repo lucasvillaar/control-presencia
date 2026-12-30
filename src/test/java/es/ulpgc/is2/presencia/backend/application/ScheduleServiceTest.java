@@ -5,6 +5,7 @@ import es.ulpgc.is2.presencia.backend.application.dto.AssignmentDto;
 import es.ulpgc.is2.presencia.backend.application.dto.AssignmentRequest;
 import es.ulpgc.is2.presencia.backend.application.dto.NewSchedule;
 import es.ulpgc.is2.presencia.backend.application.service.AssignmentNotFoundException;
+import es.ulpgc.is2.presencia.backend.application.service.ConflictException;
 import es.ulpgc.is2.presencia.backend.application.service.PersonNotFoundException;
 import es.ulpgc.is2.presencia.backend.application.service.ScheduleNotFoundException;
 import es.ulpgc.is2.presencia.backend.application.service.ScheduleService;
@@ -85,7 +86,7 @@ class ScheduleServiceTest {
     @Test
     void aWrongAssignmentCanBeReplacedOnceCancelled() {
         AssignmentDto wrong = assign(PERSON);
-        assertThrows(DomainException.class, () -> assign(PERSON));
+        assertThrows(ConflictException.class, () -> assign(PERSON));
 
         service.cancel(wrong.id(), "Horario equivocado", "Persona Responsable");
         AssignmentDto right = assign(PERSON);

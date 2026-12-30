@@ -12,7 +12,6 @@ import es.ulpgc.is2.presencia.backend.application.port.out.ScheduleAssignmentRep
 import es.ulpgc.is2.presencia.backend.application.port.out.ScheduleRepository;
 import es.ulpgc.is2.presencia.backend.domain.Assignee;
 import es.ulpgc.is2.presencia.backend.domain.AssignmentCancellation;
-import es.ulpgc.is2.presencia.backend.domain.DomainException;
 import es.ulpgc.is2.presencia.backend.domain.Schedule;
 import es.ulpgc.is2.presencia.backend.domain.ScheduleAssignment;
 
@@ -96,7 +95,7 @@ public class ScheduleService implements ScheduleManagementUseCase, ScheduleAssig
 
     private void requireNoConflict(ScheduleAssignment assignment) {
         if (assignmentRepository.findInForce().stream().anyMatch(assignment::conflictsWith)) {
-            throw new DomainException("There is already an assignment starting on "
+            throw new ConflictException("There is already an assignment starting on "
                     + assignment.period().start() + "; cancel it first");
         }
     }

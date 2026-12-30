@@ -2,10 +2,13 @@ package es.ulpgc.is2.presencia.backend;
 
 import es.ulpgc.is2.presencia.backend.application.port.out.ClockEventRepository;
 import es.ulpgc.is2.presencia.backend.application.port.out.PersonRepository;
+import es.ulpgc.is2.presencia.backend.application.port.out.ScheduleAssignmentRepository;
+import es.ulpgc.is2.presencia.backend.application.port.out.ScheduleRepository;
 import es.ulpgc.is2.presencia.backend.application.service.AttendanceService;
 import es.ulpgc.is2.presencia.backend.application.service.ClockingService;
 import es.ulpgc.is2.presencia.backend.application.service.PersonService;
 import es.ulpgc.is2.presencia.backend.application.service.ScheduleFinder;
+import es.ulpgc.is2.presencia.backend.application.service.ScheduleService;
 import es.ulpgc.is2.presencia.backend.domain.AttendanceEvaluator;
 import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteClockCorrectionRepository;
 import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteClockEventRepository;
@@ -19,6 +22,7 @@ import es.ulpgc.is2.presencia.backend.infrastructure.web.ClockingRoutes;
 import es.ulpgc.is2.presencia.backend.infrastructure.web.PresenceHttpServer;
 import es.ulpgc.is2.presencia.backend.infrastructure.web.QueryRoutes;
 import es.ulpgc.is2.presencia.backend.infrastructure.web.Route;
+import es.ulpgc.is2.presencia.backend.infrastructure.web.ScheduleRoutes;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -48,20 +52,22 @@ public class BackendApplication {
     public static PresenceHttpServer createServer(SqliteDatabase database, Clock clock) {
         PersonRepository people = new SqlitePersonRepository(database);
         ClockEventRepository events = new SqliteClockEventRepository(database);
-        ScheduleFinder scheduleFinder = new ScheduleFinder(
-                new SqliteScheduleRepository(database),
-                new SqliteScheduleAssignmentRepository(database),
-                new SqliteHolidayRepository(database));
+        ScheduleRepository schedules = new SqliteScheduleRepository(database);
+        ScheduleAssignmentRepository assignments = new SqliteScheduleAssignmentRepository(database);
 
         ClockingService clocking = new ClockingService(
                 people, events, new SqliteClockCorrectionRepository(database), clock);
         AttendanceService attendance = new AttendanceService(
-                people, events, new SqliteJustificationRepository(database), scheduleFinder,
+                people, events, new SqliteJustificationRepository(database),
+                new ScheduleFinder(schedules, assignments, new SqliteHolidayRepository(database)),
                 new AttendanceEvaluator(TOLERANCE), clock);
+
+        ScheduleService scheduling = new ScheduleService(schedules, assignments, people, clock);
 
         List<Route> routes = Stream.of(
                 new ClockingRoutes(clocking).routes(),
-                new QueryRoutes(new PersonService(people), attendance).routes()
+                new QueryRoutes(new PersonService(people), attendance).routes(),
+                new ScheduleRoutes(scheduling, scheduling).routes()
         ).flatMap(List::stream).toList();
         return new PresenceHttpServer(routes);
     }
