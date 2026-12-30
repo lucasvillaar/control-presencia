@@ -3,7 +3,6 @@ package es.ulpgc.is2.presencia.backend.application.service;
 import es.ulpgc.is2.presencia.backend.application.dto.HolidayDto;
 import es.ulpgc.is2.presencia.backend.application.port.in.HolidayUseCase;
 import es.ulpgc.is2.presencia.backend.application.port.out.HolidayRepository;
-import es.ulpgc.is2.presencia.backend.domain.DomainException;
 import es.ulpgc.is2.presencia.backend.domain.Holiday;
 import es.ulpgc.is2.presencia.backend.domain.HolidayCalendar;
 
@@ -33,7 +32,7 @@ public class HolidayService implements HolidayUseCase {
 
     private void requireFreeDate(LocalDate date) {
         new HolidayCalendar(holidayRepository.findAll()).holidayOn(date).ifPresent(existing -> {
-            throw new DomainException("There is already a holiday on " + date + ": " + existing.name());
+            throw new ConflictException("There is already a holiday on " + date + ": " + existing.name());
         });
     }
 }

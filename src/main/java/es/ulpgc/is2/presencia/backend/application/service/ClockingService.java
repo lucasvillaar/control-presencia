@@ -75,6 +75,14 @@ public class ClockingService implements ClockingUseCase, ClockCorrectionUseCase 
                 .toList();
     }
 
+    @Override
+    public synchronized List<ClockEventDto> eventsOf(String personId) {
+        Person person = findPersonOrThrow(personId);
+        return clockEventRepository.findLogOf(person.id()).events().stream()
+                .map(ClockEventDto::fromDomain)
+                .toList();
+    }
+
     private ClockEventDto register(String personId, ClockType type) {
         Person person = findPersonOrThrow(personId);
         ClockEvent event = new ClockEvent(newId(), person.id(), LocalDateTime.now(clock), type, ClockOrigin.CLOCK_APP);
