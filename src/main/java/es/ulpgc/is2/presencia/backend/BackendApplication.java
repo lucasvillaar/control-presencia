@@ -12,6 +12,7 @@ import es.ulpgc.is2.presencia.backend.application.service.PersonService;
 import es.ulpgc.is2.presencia.backend.application.service.ScheduleFinder;
 import es.ulpgc.is2.presencia.backend.application.service.ScheduleService;
 import es.ulpgc.is2.presencia.backend.domain.AttendanceEvaluator;
+import es.ulpgc.is2.presencia.backend.infrastructure.SampleData;
 import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteClockCorrectionRepository;
 import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteClockEventRepository;
 import es.ulpgc.is2.presencia.backend.infrastructure.persistence.SqliteDatabase;
@@ -32,6 +33,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -45,12 +47,22 @@ public class BackendApplication {
         int port = args.length > 0 ? Integer.parseInt(args[0]) : DEFAULT_PORT;
         Path databaseFile = args.length > 1 ? Path.of(args[1]) : DEFAULT_DATABASE;
 
-        PresenceHttpServer server = createServer(new SqliteDatabase(databaseFile), Clock.systemDefaultZone());
+        SqliteDatabase database = new SqliteDatabase(databaseFile);
+        Clock clock = Clock.systemDefaultZone();
+        if (sampleDataFor(database).loadIfEmpty(LocalDate.now(clock))) {
+            System.out.println("Empty database: sample data loaded");
+        }
+        PresenceHttpServer server = createServer(database, clock);
         int boundPort = server.start(port);
         System.out.println("Backend running on http://localhost:" + boundPort);
         System.out.println("Storing data at: " + databaseFile.toAbsolutePath());
 
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
+    }
+
+    private static SampleData sampleDataFor(SqliteDatabase database) {
+        return new SampleData(new SqlitePersonRepository(database), new SqliteScheduleRepository(database),
+                new SqliteScheduleAssignmentRepository(database), new SqliteHolidayRepository(database));
     }
 
     public static PresenceHttpServer createServer(SqliteDatabase database, Clock clock) {
