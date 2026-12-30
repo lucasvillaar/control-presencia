@@ -83,7 +83,7 @@ class PresenceHttpServerTest {
 
     @Test
     void answersMethodNotAllowedOnAKnownPath() throws Exception {
-        assertError(405, "Method not allowed", client.get(CLOCK_EVENTS));
+        assertError(405, "Method not allowed", client.post("/api/people", "{}"));
     }
 
     @Test
